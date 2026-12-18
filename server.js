@@ -1,3 +1,4 @@
+const { settings, storageDirectory } = require('./settings')
 const fs = require('node:fs')
 const { spawn } = require('node:child_process')
 const path = require('node:path')
@@ -199,7 +200,10 @@ const types = {
   '.png': 'image/png',
   '.woff2': 'font/woff2',
 }
-function createServer(config, api = providers(config, runCodex)) {
+function createServer(base, injected, dir, container = false) {
+  const store = settings(base, dir, container)
+  let config = store.current()
+  let api = injected || providers(config, runCodex)
   let busy = false
   return http.createServer(async (req, res) => {
     const port = req.socket.localPort
@@ -215,12 +219,7 @@ function createServer(config, api = providers(config, runCodex)) {
     }
     if (!['127.0.0.1:' + port, 'localhost:' + port].includes(req.headers.host)) return send(403, {})
     if (req.method === 'GET') {
-      if (req.url === '/config')
-        return send(200, {
-          copy: config.copy,
-          art: config.art,
-          localOCR: config.copy === 'codex' && process.platform === 'win32',
-        })
+      if (req.url === '/config') return send(200, store.status())
       const name = req.url === '/' ? 'index.html' : req.url.slice(1)
       if (
         ![
@@ -247,7 +246,7 @@ function createServer(config, api = providers(config, runCodex)) {
     }
     if (
       req.method !== 'POST' ||
-      !['/copy', '/art'].includes(req.url) ||
+      !['/copy', '/art', '/settings'].includes(req.url) ||
       req.headers.origin !== 'http://' + req.headers.host ||
       req.headers['content-type'] !== 'application/json'
     )
@@ -260,9 +259,23 @@ function createServer(config, api = providers(config, runCodex)) {
       req.setEncoding('utf8')
       for await (const chunk of req) {
         body += chunk
-        if (body.length > 16000000) return send(413, { error: 'Please crop your screenshot.' })
+        if (body.length > (req.url === '/settings' ? 8192 : 16000000))
+          return send(413, { error: 'Please crop your screenshot.' })
       }
       const data = JSON.parse(body)
+      if (
+        (req.url === '/settings' || data.settingsVersion !== undefined) &&
+        data.settingsVersion !== store.status().version
+      )
+        return send(409, {
+          error: 'Settings changed in another tab. Reopen Settings and review your providers.',
+        })
+      if (req.url === '/settings') {
+        const state = store.update(data)
+        config = store.current()
+        api = providers(config, runCodex)
+        return send(200, state)
+      }
       if (req.url === '/art') {
         if (!String(data.headline || '').trim())
           return send(400, { error: 'Add a headline first.' })
@@ -300,7 +313,10 @@ function createServer(config, api = providers(config, runCodex)) {
         req.url === '/art'
           ? 'Artwork failed. Your copy is safe. Check provider usage before retrying.'
           : 'Copy failed. Check provider setup or paste plain text.'
-      send(502, { source, error: e instanceof ProviderError ? e.message : generic })
+      send(req.url === '/settings' ? 400 : 502, {
+        source,
+        error: e instanceof ProviderError ? e.message : generic,
+      })
     } finally {
       busy = false
     }
@@ -313,7 +329,10 @@ if (require.main === module) {
   const port = Number(process.env.PORT || 4178)
   const config = configure(process.env)
   const host = process.env.SHIPSHOT_CONTAINER === '1' ? '0.0.0.0' : '127.0.0.1'
-  createServer(config).listen(port, host, () =>
-    console.log('Shipshot http://127.0.0.1:' + port + ' · ' + config.copy + ' / ' + config.art),
-  )
+  createServer(
+    config,
+    undefined,
+    storageDirectory(),
+    process.env.SHIPSHOT_CONTAINER === '1',
+  ).listen(port, host, () => console.log('Shipshot http://127.0.0.1:' + port))
 }

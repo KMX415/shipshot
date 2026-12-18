@@ -15,27 +15,53 @@
         ><button id="fresh"><i data-i="plus"></i>New shot</button>
       </nav>
     </header>
-    <dialog id="setup">
-      <h2>Provider settings</h2>
-      <p id="providerStatus"></p>
-      <p>
-        Copy <code>.env.example</code> to <code>.env</code> in the app folder. Add one key and
-        restart Shipshot.
-      </p>
-      <ul>
-        <li><code>OPENAI_API_KEY</code> for OpenAI copy and images</li>
-        <li><code>ANTHROPIC_API_KEY</code> for Claude copy and vector scenes</li>
-        <li><code>SHIPSHOT_PROVIDER=codex</code> for a signed-in Codex CLI</li>
-      </ul>
-      <p>
-        With both keys, OpenAI is the default. Set <code>SHIPSHOT_PROVIDER=claude</code> and
-        <code>SHIPSHOT_ART_PROVIDER=openai</code> to mix providers.
-      </p>
-      <p>
-        Paste only content you can share with the selected provider. API calls use your own account.
-      </p>
-      <form method="dialog"><button>Close</button></form>
+    <dialog id="setup" aria-labelledby="settingsTitle">
+      <header>
+        <h2 id="settingsTitle">Provider settings</h2>
+        <button id="closeSettings" aria-label="Close settings">×</button>
+      </header>
+      <form id="providerForm" autocomplete="off">
+        <div class="pair">
+          <label>Card copy<select id="copyProvider"></select></label>
+          <label>Artwork<select id="artProvider"></select></label>
+        </div>
+        <p id="providerNote"></p>
+        <div class="keyField">
+          <label for="openaiKey">OpenAI API key</label
+          ><button type="button" id="removeOpenai">Remove</button>
+        </div>
+        <input
+          id="openaiKey"
+          type="password"
+          autocomplete="new-password"
+          spellcheck="false"
+          maxlength="2048"
+          placeholder="sk-…"
+        />
+        <div class="keyField">
+          <label for="claudeKey">Claude API key</label
+          ><button type="button" id="removeClaude">Remove</button>
+        </div>
+        <input
+          id="claudeKey"
+          type="password"
+          autocomplete="new-password"
+          spellcheck="false"
+          maxlength="2048"
+          placeholder="sk-ant-…"
+        />
+        <label class="remember"
+          ><input type="checkbox" id="remember" />Remember on this machine</label
+        >
+        <p id="storageNote"></p>
+        <p id="settingsError" role="alert"></p>
+        <footer>
+          <button type="button" id="restore">Reset to startup</button
+          ><button type="submit" id="apply">Apply settings</button>
+        </footer>
+      </form>
     </dialog>
+
     <main>
       <section class="left">
         <h2><i data-i="image"></i>1. Source <button id="view">View text</button></h2>

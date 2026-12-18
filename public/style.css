@@ -527,3 +527,102 @@ dialog form {
     height: 30px;
   }
 }
+#setup {
+  width: min(92vw, 500px);
+  max-height: 92dvh;
+}
+#setup header,
+#setup footer,
+.keyField,
+.remember {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#setup header {
+  background: none;
+  border: 0;
+  margin-bottom: 18px;
+}
+#setup h2,
+.keyField label {
+  margin: 0;
+}
+#setup form {
+  display: block;
+}
+#setup .pair {
+  grid-template-columns: 1fr 1fr;
+}
+#setup .pair label {
+  margin-bottom: 0;
+}
+#setup select {
+  display: block;
+  width: 100%;
+  background: #121215;
+  color: white;
+  border: 1px solid #47474d;
+  border-radius: 8px;
+  padding: 10px;
+  font: 500 14px Geist;
+  margin-top: 6px;
+}
+#setup p {
+  font-size: 13px;
+  color: #b5b4bd;
+  margin: 7px 0 16px;
+}
+#setup .keyField {
+  margin-top: 14px;
+}
+#closeSettings,
+.keyField button,
+#restore {
+  padding: 0;
+  border: none;
+  background: none;
+  color: #ffad89;
+  font-size: 13px;
+}
+#closeSettings {
+  font-size: 24px;
+  color: #ccc;
+}
+#apply {
+  background: coral;
+  color: #240e06;
+}
+.remember {
+  justify-content: start;
+  margin: 19px 0 0;
+}
+#remember {
+  width: auto;
+  margin: 0;
+  accent-color: coral;
+}
+#setup #settingsError {
+  color: #ffa489;
+}
+#provider {
+  max-width: 44vw;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  #setup {
+    padding: 18px;
+  }
+  #setup footer {
+    flex-wrap: wrap;
+  }
+  #provider {
+    max-width: 32vw;
+    font-size: 11px;
+    padding: 5px;
+  }
+  #fresh {
+    margin-left: 0;
+  }
+}

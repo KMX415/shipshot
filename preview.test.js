@@ -29,13 +29,15 @@ async function smoke() {
       return route.continue()
     })
     await page.goto(origin)
-    await page.waitForFunction(() => document.querySelector('#provider').innerText === 'Preview')
+    await page.waitForFunction(() =>
+      document.querySelector('#provider').innerText.includes('Preview'),
+    )
     await page.evaluate(() => document.fonts.ready)
     assert.equal(await page.inputValue('#project'), '')
     assert.equal(await page.locator('#choices button').count(), 3)
     await page.click('#provider')
-    assert(await page.isVisible('#setup'))
-    await page.click('#setup button')
+    await page.waitForSelector('#setup[open]')
+    await page.click('#closeSettings')
     await page.locator('#choices button').nth(2).click()
     await page.fill('#headline', 'Local export check')
     const dl = page.waitForEvent('download')
@@ -49,7 +51,7 @@ async function smoke() {
     for (const action of ['#generate', '#redraw']) {
       await page.click(action)
       await page.waitForSelector('#setup[open]')
-      await page.click('#setup button')
+      await page.click('#closeSettings')
     }
     assert.deepEqual(unexpected, [])
     assert.deepEqual(errors, [])

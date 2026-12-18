@@ -171,3 +171,53 @@ test('project names require source evidence', () => {
   assert.equal(verifiedProject('Sprint 7', 'Sprint 7 build alerts'), '')
   assert.equal(verifiedProject('C++ Lab', 'Project: C++ Lab'), 'C++ Lab')
 })
+
+test('session keys, opt-in persistence, stale tabs, reset and safe metadata', async (t) => {
+  const { settings } = require('./settings')
+  const fs = require('node:fs')
+  const dir = fs.mkdtempSync(require('node:path').join(require('node:os').tmpdir(), 'settings-'))
+  const base = configure({ SHIPSHOT_PROVIDER: 'codex' })
+  const server = createServer(base, undefined, dir)
+  await new Promise((r) => server.listen(0, '127.0.0.1', r))
+  const url = 'http://127.0.0.1:' + server.address().port
+  const update = (data, origin = url) =>
+    fetch(url + '/settings', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin },
+      body: JSON.stringify(data),
+    })
+  const status = async () => (await fetch(url + '/config')).json()
+  t.after(() => {
+    server.close()
+    fs.rmSync(require('node:path').join(dir, 'settings.json'), { force: true })
+    fs.rmdirSync(dir)
+  })
+  const initial = await status()
+  const input = {
+    settingsVersion: initial.version,
+    copy: 'claude',
+    art: 'openai',
+    openai: 'sk-mock-key',
+    claude: 'sk-ant-mock-key',
+  }
+  assert.equal((await update(input, 'https://foreign.invalid')).status, 403)
+  assert.equal((await update({ ...input, claude: '' })).status, 400)
+  assert.equal((await status()).copy, 'codex')
+  const saved = await (await update(input)).json()
+  assert.equal(saved.copy, 'claude')
+  assert.equal(saved.art, 'openai')
+  assert(!JSON.stringify(saved).includes('mock-key'))
+  assert(!JSON.stringify(await status()).includes('mock-key'))
+  assert.equal((await update(input)).status, 409)
+  assert.deepEqual(fs.readdirSync(dir), [])
+  const persistent = await (
+    await update({ settingsVersion: saved.version, copy: 'openai', art: 'claude', remember: true })
+  ).json()
+  assert.equal(persistent.remembered, true)
+  assert.equal(settings(base, dir).current().openai, input.openai)
+  assert.equal(settings(base, dir).current().claude, input.claude)
+  const reset = await (await update({ settingsVersion: persistent.version, reset: true })).json()
+  assert.equal(reset.copy, 'codex')
+  assert.equal(reset.keys.openai, 'missing')
+  assert.deepEqual(fs.readdirSync(dir), [])
+})

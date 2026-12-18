@@ -131,6 +131,7 @@ function render() {
     if (b.title === 'Auto')
       b.style.background = 'linear-gradient(120deg,' + palette(scene, 'Auto').join(',') + ')'
   }
+  $('provider').disabled = running
   $('redraw').disabled = $('generate').disabled || !$('headline').value.trim()
   $('back').disabled = $('generate').disabled || !past.length
   $('copy').disabled = $('save').disabled = !scene || !$('headline').value.trim()
@@ -247,6 +248,7 @@ async function load(file, { draft = false } = {}) {
 }
 $('file').onchange = (e) => load(e.target.files[0])
 document.onpaste = (e) => {
+  if ($('setup').open) return
   if (running) return
   if (e.clipboardData.files.length) {
     e.preventDefault()
@@ -259,47 +261,188 @@ document.onpaste = (e) => {
 }
 document.ondragover = (e) => e.preventDefault()
 document.ondrop = (e) => {
+  if ($('setup').open) {
+    e.preventDefault()
+    return
+  }
   e.preventDefault()
   load(e.dataTransfer.files[0])
 }
 $('generate').onclick = () => generate(false)
 $('redraw').onclick = () => generate(true)
 let running = false
-const settings = fetch('/config')
-  .then(async (r) => {
-    if (!r.ok) throw Error()
-    const config = await r.json()
-    const labels = { openai: 'OpenAI', claude: 'Claude', codex: 'Codex', demo: 'Preview' }
-    const copy = labels[config.copy],
-      art = labels[config.art]
-    $('provider').textContent = copy === art ? copy : copy + ' / ' + art
-    $('providerStatus').textContent = 'Copy · ' + copy + '     /     Artwork · ' + art
-    $('privacy').textContent =
-      config.copy === 'demo'
-        ? 'Preview mode. Open provider settings to enable drafts.'
-        : config.copy === 'codex'
-          ? config.localOCR
-            ? 'Windows reads screenshots locally. Paste sends text to Codex.'
-            : 'Paste plain text for Codex. Screenshot OCR needs Windows.'
-          : 'Paste sends the screenshot to ' + copy + ' for three drafts.'
-    $('artInfo').textContent =
-      config.art === 'demo'
-        ? 'Configure a provider to generate artwork.'
-        : config.art === 'claude'
-          ? 'Claude designs vector artwork from the edited copy.'
-          : art + ' generates one image from the edited copy and art direction.'
-    return config
-  })
-  .catch(() => {
+let currentConfig
+const labels = { openai: 'OpenAI', claude: 'Claude', codex: 'Codex', demo: 'Preview' }
+function applyConfig(config) {
+  currentConfig = config
+  const copy = labels[config.copy],
+    art = labels[config.art]
+  $('provider').textContent = 'Settings · ' + (copy === art ? copy : copy + ' / ' + art)
+  $('privacy').textContent =
+    config.copy === 'demo'
+      ? 'Choose a provider in Settings to generate drafts.'
+      : config.copy === 'codex'
+        ? config.localOCR
+          ? 'Windows reads screenshots locally. Paste sends text to Codex.'
+          : 'Paste plain text for Codex. Screenshot OCR needs Windows.'
+        : 'Paste sends the screenshot to ' + copy + ' for three drafts.'
+  $('artInfo').textContent =
+    config.art === 'demo'
+      ? 'Choose an artwork provider in Settings.'
+      : config.art === 'claude'
+        ? 'Claude designs vector artwork from the edited copy.'
+        : art + ' generates one image from the edited copy and art direction.'
+  return config
+}
+async function refresh() {
+  try {
+    const response = await fetch('/config')
+    if (!response.ok) throw Error()
+    return applyConfig(await response.json())
+  } catch {
+    currentConfig = null
     $('provider').textContent = 'Offline'
     $('privacy').textContent = 'Restart Shipshot and refresh.'
     return null
-  })
-$('provider').onclick = () => $('setup').showModal()
+  }
+}
+const ready = refresh()
+const keyNames = ['openai', 'claude']
+const removeButton = (name) => $(name === 'openai' ? 'removeOpenai' : 'removeClaude')
+function describe() {
+  const art = $('artProvider').value
+  $('providerNote').textContent =
+    art === 'claude'
+      ? 'Claude draws vector scenes for local rendering.'
+      : art === 'openai'
+        ? 'OpenAI generates illustrations using your API account.'
+        : art === 'codex'
+          ? 'Artwork uses the signed-in Codex CLI.'
+          : 'Preview uses the sample artwork.'
+  $('storageNote').textContent = $('remember').checked
+    ? 'Saves selections and entered keys unencrypted in ' +
+      (currentConfig.container ? 'the local Docker volume.' : '~/.shipshot/settings.json.')
+    : (currentConfig.remembered ? 'Applying removes saved settings from disk. ' : '') +
+      'Keys stay in server memory until Shipshot stops. All tabs share these settings.'
+}
+async function openSettings() {
+  if (running || $('setup').open) return
+  const config = await refresh()
+  if (!config || running || $('setup').open) return
+  $('providerForm').reset()
+  $('settingsError').textContent = ''
+  for (const [field, value] of [
+    ['copyProvider', config.copy],
+    ['artProvider', config.art],
+  ]) {
+    const select = $(field)
+    select.replaceChildren()
+    for (const name of ['demo', 'openai', 'claude', 'codex']) {
+      if (config.container && name === 'codex') continue
+      select.add(new Option(labels[name], name))
+    }
+    select.value = value
+  }
+  $('remember').checked = config.remembered
+  for (const name of keyNames) {
+    const input = $(name + 'Key'),
+      button = removeButton(name)
+    input.placeholder = {
+      configured: 'Key on file · leave blank to keep',
+      environment: 'Set by environment',
+      missing: name === 'openai' ? 'sk-…' : 'sk-ant-…',
+    }[config.keys[name]]
+    button.hidden = config.keys[name] !== 'configured'
+    button.textContent = 'Remove'
+    button.dataset.remove = 'false'
+  }
+  describe()
+  $('setup').showModal()
+}
+$('provider').onclick = openSettings
+$('setup').onclose = () => {
+  $('providerForm').reset()
+}
+$('closeSettings').onclick = () => $('setup').close()
+$('copyProvider').onchange = () => {
+  if ($('artProvider').value === 'demo') $('artProvider').value = $('copyProvider').value
+  describe()
+}
+$('artProvider').onchange = $('remember').onchange = describe
+for (const name of keyNames) {
+  const input = $(name + 'Key'),
+    button = removeButton(name)
+  input.oninput = () => {
+    if (!input.value.trim()) return
+    button.dataset.remove = 'false'
+    button.textContent = 'Remove'
+    if ($('copyProvider').value === 'demo') $('copyProvider').value = name
+    if ($('artProvider').value === 'demo') $('artProvider').value = name
+    describe()
+  }
+  button.onclick = () => {
+    const remove = button.dataset.remove !== 'true'
+    button.dataset.remove = String(remove)
+    button.textContent = remove ? 'Undo removal' : 'Remove'
+    input.value = ''
+    input.placeholder = remove ? 'Will be removed on apply' : 'Key on file · leave blank to keep'
+  }
+}
+let saving = false
+async function saveSettings(reset) {
+  if (saving) return
+  saving = true
+  const data = { settingsVersion: currentConfig.version, reset }
+  if (!reset) {
+    Object.assign(data, {
+      copy: $('copyProvider').value,
+      art: $('artProvider').value,
+      remember: $('remember').checked,
+    })
+    for (const name of keyNames) {
+      data[name] = $(name + 'Key').value.trim()
+      data['remove_' + name] = removeButton(name).dataset.remove === 'true'
+    }
+  }
+  $('settingsError').textContent = ''
+  const controls = $('setup').querySelectorAll('input,select,button')
+  controls.forEach((control) => (control.disabled = true))
+  try {
+    const response = await fetch('/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    })
+    const result = await response.json()
+    if (!response.ok) {
+      $('settingsError').textContent = result.error
+      return
+    }
+    applyConfig(result)
+    $('setup').close()
+    message(reset ? 'Startup settings restored.' : 'Providers updated. No generation requested.')
+  } catch {
+    $('settingsError').textContent = 'Could not update Shipshot. Reopen Settings to check.'
+  } finally {
+    controls.forEach((control) => (control.disabled = false))
+    saving = false
+  }
+}
+$('providerForm').onsubmit = (e) => {
+  e.preventDefault()
+  saveSettings(false)
+}
+$('setup').oncancel = (e) => {
+  if (saving) e.preventDefault()
+}
+$('restore').onclick = () => {
+  if (confirm('Remove keys entered in Shipshot and restore startup settings?')) saveSettings(true)
+}
 async function generate(artOnly) {
-  const config = await settings
+  await ready
+  const config = currentConfig
   if (running || !config) return
-  if ((artOnly ? config.art : config.copy) === 'demo') return $('setup').showModal()
+  if ((artOnly ? config.art : config.copy) === 'demo') return openSettings()
   const source = $('source').value.trim()
   const image = !source && !$('thumb').hidden ? $('thumb').src.split(',')[1] : null
   if (!artOnly && !image && !source) return message('Paste a screenshot or some text first.')
@@ -326,7 +469,10 @@ async function generate(artOnly) {
     const r = await fetch(artOnly ? '/art' : '/copy', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(artOnly ? reviewed : { image, source, previous }),
+      body: JSON.stringify({
+        settingsVersion: config.version,
+        ...(artOnly ? reviewed : { image, source, previous }),
+      }),
     })
     const data = await r.json()
     if (rev !== revision) return message('The source changed. Kept your new work.')
