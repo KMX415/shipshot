@@ -49,6 +49,7 @@ assert.equal(
 
       return route.fulfill({
         json: {
+          project: copyCalls === 2 ? '' : 'Orbit CI',
           source: 'Sprint 7 build fails',
           options: [old, next, { headline: 'An alert arrives', detail: 'The agent waits.' }],
         },
@@ -81,6 +82,7 @@ assert.equal(
     await page.click('#thumb')
     await page.waitForFunction(() => document.querySelector('#thumb').src.startsWith('data:'))
     await checkAutoDraft(1)
+    assert.equal(await page.inputValue('#project'), 'Orbit CI')
     assert.equal(choosers, 0)
     await page.evaluate(
       () =>
@@ -105,6 +107,7 @@ assert.equal(
     })
     await page.waitForSelector('#thumb:visible')
     await checkAutoDraft(2)
+    assert.equal(await page.inputValue('#project'), '')
     await page.click('#fresh')
     const chooser = page.waitForEvent('filechooser')
     await page.click('#upload')
@@ -112,11 +115,13 @@ assert.equal(
     assert.equal(choosers, 1)
     await page.waitForSelector('#thumb:visible')
     assert.equal(copyCalls, 2)
+    await page.fill('#project', 'Manual name')
     await page.click('#generate')
     await page.waitForFunction(() => !document.querySelector('#generate').disabled, null, {
       timeout: 140000,
     })
     assert.match(await page.inputValue('#source'), /build fails/)
+    assert.equal(await page.inputValue('#project'), 'Manual name')
     assert.equal(await page.inputValue('#milestone'), 'Sprint 7')
     assert(await page.inputValue('#headline'))
     assert.equal(artCalls, 0)

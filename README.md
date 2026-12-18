@@ -15,7 +15,7 @@ npm ci --omit=dev
 npm start
 ```
 
-Open [localhost:4178](http://127.0.0.1:4178/). With no credentials Shipshot starts in preview mode. Try the included fictional Orbit CI card, switch copy options, change the rendering and export a PNG. No API calls are needed for the example.
+Open [localhost:4178](http://127.0.0.1:4178/). With no credentials Shipshot starts in preview mode. Try the included fictional build notification card, switch copy options, change the rendering and export a PNG. No API calls are needed for the example.
 
 ## Connect one provider
 
@@ -41,7 +41,7 @@ Each step can use `openai`, `claude` or `codex`. An empty art override uses the 
 
 ## Make a card
 
-1. Choose **New shot**. Set a project or set a personal default with `SHIPSHOT_PROJECT`. Paste a screenshot to draft automatically. For plain text, a dropped file or Browse files, click **Draft 3 options**.
+1. Choose **New shot**. Shipshot fills in the project only when the source names it. Edit or clear the field before generating artwork. Paste a screenshot to draft automatically. For plain text, a dropped file or Browse files, click **Draft 3 options**.
 2. Compare all three drafts. Switch between them without losing edits. **Get 3 new options** replaces the current set. The milestone field recognizes sprint numbers.
 3. Review the selected copy, add optional art direction and click **Generate artwork**. Only your reviewed fields go into the art request. Copywriting can make up to two text-model requests to find three distinct options.
 4. Adjust the palette, switch between Original, Pixel and ASCII, edit text or export locally. **New artwork** requests another scene. The arrow restores previous art in the current tab. Reloading resets the editor.

@@ -6,7 +6,7 @@ Keep credentials in the server environment or a private .env file. Never put the
 
 ## What leaves the computer
 
-- Pasting an image immediately requests drafts. In API modes the selected copy provider receives the screenshot as PNG, the project name, and recent wording for that source. A file upload waits for the draft button. Crop credentials, personal data and confidential code **before** pasting. Plain text works too.
+- Pasting an image immediately requests drafts. In API modes the selected copy provider receives the screenshot as PNG and recent wording for that source. A file upload waits for the draft button. Crop credentials, personal data and confidential code **before** pasting. Plain text works too.
 - Windows Codex mode sends locally recognized text instead of image pixels. It runs a read-only ephemeral CLI session with shell tools disabled. The CLI can create its own logs and generated image files under its home directory.
 - Drafts are checked for repetition and first-person language. The app can make one additional text request with extracted text if three distinct options were not returned.
 - Only the artwork button sends the selected project, milestone, headline, detail and art direction to the configured art provider. The application never automatically retries artwork. Check provider usage after a timeout.

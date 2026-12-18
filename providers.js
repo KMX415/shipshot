@@ -1,7 +1,7 @@
 const schema = require('./schema.json')
 const visionSchema = {
   ...schema,
-  required: ['source', 'options'],
+  required: ['source', ...schema.required],
   properties: { source: { type: 'string' }, ...schema.properties },
 }
 const string = { type: 'string' }
@@ -49,7 +49,6 @@ function configure(env) {
     openai,
     claude,
     quality,
-    project: (env.SHIPSHOT_PROJECT || '').slice(0, 24),
     textModel: env.OPENAI_COPY_MODEL || 'gpt-4.1-mini',
     imageModel: env.OPENAI_IMAGE_MODEL || 'gpt-image-2',
     claudeModel: env.ANTHROPIC_MODEL || 'claude-sonnet-4-6',

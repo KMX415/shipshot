@@ -1,7 +1,8 @@
 {
   "type": "object",
   "required": [
-    "options"
+    "options",
+    "project"
   ],
   "additionalProperties": false,
   "properties": {
@@ -23,6 +24,9 @@
           }
         }
       }
+    },
+    "project": {
+      "type": "string"
     }
   }
 }

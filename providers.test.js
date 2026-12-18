@@ -1,10 +1,11 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const { configure, providers, validateScene } = require('./providers')
-const { createServer } = require('./server')
+const { createServer, verifiedProject } = require('./server')
 const screenshot = require('node:fs').readFileSync('public/demo.png', 'base64')
 const fixture = {
-  source: 'A test build completed after two minutes.',
+  project: 'Orbit CI',
+  source: 'Project: Orbit CI. A test build completed after two minutes.',
   options: [
     { headline: 'Builds finish faster', detail: 'The build completed in two minutes.' },
     { headline: 'A shorter wait', detail: 'The test build now takes two minutes.' },
@@ -161,4 +162,12 @@ test('Codex retains separate CLI modes and plain text input', async (t) => {
   assert(!calls[0].art)
   assert(calls[1].art)
   assert.match(calls[1].prompt, /image_gen/)
+})
+
+test('project names require source evidence', () => {
+  assert.equal(verifiedProject('Orbit CI', 'Project: Orbit CI.'), 'Orbit CI')
+  assert.equal(verifiedProject('Orbit', 'Orbital dashboard'), '')
+  assert.equal(verifiedProject('Orbit CI', 'Sprint 7 build alerts'), '')
+  assert.equal(verifiedProject('Sprint 7', 'Sprint 7 build alerts'), '')
+  assert.equal(verifiedProject('C++ Lab', 'Project: C++ Lab'), 'C++ Lab')
 })

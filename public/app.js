@@ -24,6 +24,7 @@ let theme = 'Auto',
   past = [],
   timer,
   revision = 0
+let projectEdited = false
 const fields = ['project', 'milestone', 'headline', 'detail']
 $('headline').value = example.headline
 $('detail').value = example.detail
@@ -135,6 +136,7 @@ function render() {
 }
 for (const id of fields)
   $(id).oninput = () => {
+    if (id === 'project') projectEdited = true
     if (choices.length && ['headline', 'detail'].includes(id)) choices[active][id] = $(id).value
     revision++
     render()
@@ -167,7 +169,8 @@ function mode(text) {
   $('view').textContent = text ? 'View image' : $('source').value ? 'View text' : 'Paste text'
 }
 function reset() {
-  if (scene === example && $('project').value === 'Orbit CI') $('project').value = ''
+  projectEdited = false
+  $('project').value = ''
   drafts = []
   choices = []
   active = 0
@@ -211,6 +214,7 @@ $('browse').onclick = $('paste').onclick = async () => {
 }
 $('source').oninput = () => {
   drafts = []
+  if (!projectEdited) $('project').value = ''
   revision++
   $('generate').lastElementChild.textContent = 'Draft 3 options'
 }
@@ -283,7 +287,6 @@ const settings = fetch('/config')
         : config.art === 'claude'
           ? 'Claude designs vector artwork from the edited copy.'
           : art + ' generates one image from the edited copy and art direction.'
-    if (config.project && $('project').value === 'Orbit CI') $('project').value = config.project
     return config
   })
   .catch(() => {
@@ -322,9 +325,7 @@ async function generate(artOnly) {
     const r = await fetch(artOnly ? '/art' : '/copy', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(
-        artOnly ? reviewed : { image, source, project: reviewed.project, previous },
-      ),
+      body: JSON.stringify(artOnly ? reviewed : { image, source, previous }),
     })
     const data = await r.json()
     if (rev !== revision) return message('The source changed. Kept your new work.')
@@ -361,6 +362,7 @@ async function generate(artOnly) {
       drafts = previous.slice(-9)
       choices = data.options
       choose(0)
+      if (!projectEdited) $('project').value = data.project || ''
       $('milestone').value = data.source.match(/\bsprint\s*#?\d+/i)?.[0] || $('milestone').value
       if (scene === example) scene = null
       mode($('thumb').hidden)
@@ -386,7 +388,9 @@ $('copy').onclick = async () => {
 }
 $('save').onclick = async () => {
   const a = document.createElement('a')
-  a.download = 'Shipshot-' + $('project').value + '-' + $('milestone').value + '.png'
+  a.download =
+    ['Shipshot', $('project').value.trim(), $('milestone').value.trim()].filter(Boolean).join('-') +
+    '.png'
   a.href = URL.createObjectURL(await png())
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 5000)
