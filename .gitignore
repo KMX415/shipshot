@@ -13,3 +13,4 @@ playwright-report/
 test-results/
 .DS_Store
 Thumbs.db
+/Shipshot-source.zip.sha256

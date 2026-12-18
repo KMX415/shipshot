@@ -139,7 +139,7 @@ assert.equal(
         await buttons.nth(i).click()
         const h = await page.inputValue('#headline'),
           d = await page.inputValue('#detail')
-        console.log(h, d)
+
         assert(!seen.has(h))
         seen.add(h)
         assert.doesNotMatch(h + ' ' + d, /\b(i|me|my|we|us|our)\b/i)
@@ -147,7 +147,7 @@ assert.equal(
       }
     }
     await buttons.nth(1).click()
-    await page.screenshot({ path: 'review.png', fullPage: true })
+
     await page.fill('#headline', 'Edited headline')
     await page.fill('#detail', 'My own edited detail')
     await buttons.first().click()
@@ -203,8 +203,9 @@ assert.equal(
     await page.click('#redraw')
     await page.waitForFunction(() => scene?.objects?.length === 1)
     assert.equal(await page.getAttribute('[title=ASCII]', 'aria-pressed'), 'true')
+    assert.match(await page.innerText('#redraw'), /New artwork/)
     assert.deepEqual(errors, [])
-    console.log('passed')
+    console.log('Browser workflow passed')
   } finally {
     server.close()
     await browser.close()

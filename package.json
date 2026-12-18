@@ -4,10 +4,11 @@
   "description": "Turn development screenshots into illustrated release cards.",
   "main": "server.js",
   "scripts": {
-    "test": "node --test providers.test.js && node test.js",
+    "test": "node --test providers.test.js && node test.js && node preview.test.js",
     "start": "node server.js",
     "format": "prettier --write *.js public/*.js public/*.css public/*.html",
-    "check": "node check.js"
+    "check": "node check.js",
+    "release:local": "node package-release.js"
   },
   "keywords": [],
   "author": "",

@@ -21,6 +21,8 @@ jobs:
       - run: npm test
       - run: npm audit --audit-level=high
   docker:
+    env:
+      PORT: '4283'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -28,6 +30,6 @@ jobs:
           persist-credentials: false
       - run: cp .env.example .env
       - run: docker compose up -d --build
-      - run: curl --retry 8 --retry-connrefused -fsS http://127.0.0.1:4178/config | grep '"copy":"demo"'
+      - run: curl --retry 8 --retry-connrefused -fsS http://127.0.0.1:4283/config | grep '"copy":"demo"'
       - if: always()
         run: docker compose down

@@ -3,10 +3,10 @@ services:
     build: .
     env_file: .env
     environment:
-      PORT: "4178"
+      PORT: "${PORT:-4178}"
       SHIPSHOT_CONTAINER: "1"
     ports:
-      - "127.0.0.1:${PORT:-4178}:4178"
+      - "127.0.0.1:${PORT:-4178}:${PORT:-4178}"
     read_only: true
     cap_drop: [ALL]
     security_opt:

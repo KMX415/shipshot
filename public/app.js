@@ -98,7 +98,8 @@ function render() {
     $('generate').lastElementChild.textContent = choices.length
       ? 'Get 3 new options'
       : 'Draft 3 options'
-    $('redraw').lastElementChild.textContent = scene?.bitmap ? 'New artwork' : 'Generate artwork'
+    $('redraw').lastElementChild.textContent =
+      scene && scene !== example ? 'New artwork' : 'Generate artwork'
   }
   $('status').textContent = running
     ? 'Working…'

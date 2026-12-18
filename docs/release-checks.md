@@ -9,3 +9,11 @@ Run these checks from a clean checkout. Use synthetic input and dedicated test c
 - With Codex selected, test Windows OCR and text drafting. If the account supports it, check a real illustration and confirm its file belongs to that CLI session.
 - Run docker compose config --quiet and docker compose up --build with a fresh preview configuration. Check the loopback binding and the /config response. Stop with docker compose down.
 - Before publishing, inspect the tracked files, commit metadata, history and the exact release archive. Scan for tokens, private screenshots, machine paths and generated logs. Keep .env and private/ out of source control and Docker build contexts.
+
+## Local handoff
+
+Run `npm run release:local` from a clean Git checkout after reviewing changes. It packages the committed tree as `Shipshot-source.zip` with a SHA-256 sidecar. The command checks for sensitive paths and empty example keys. It does not scan for all secrets, publish the archive, create a tag or contact a Git remote.
+
+Check the digest with `Get-FileHash Shipshot-source.zip` in PowerShell or `sha256sum -c Shipshot-source.zip.sha256` on Linux. Extract to a new directory and run the quick start there. Keep the release free of personal .env files and test artifacts.
+
+For a container test, use an isolated copy with a blank .env.example copied to .env. Set PORT=4283 for Compose and run `docker compose up --build -d`. From a checkout with test dependencies installed set SHIPSHOT_TEST_PORT=4283 and run `node preview.test.js`. The test refuses to proceed if either provider isn't in preview mode. Finish with `docker compose down`.
