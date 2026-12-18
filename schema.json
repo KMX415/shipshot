@@ -1,0 +1,28 @@
+{
+  "type": "object",
+  "required": [
+    "options"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "options": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "headline",
+          "detail"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "headline": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

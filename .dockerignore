@@ -1,0 +1,16 @@
+*
+!package.json
+!package-lock.json
+!server.js
+!providers.js
+!check.js
+!schema.json
+!public/
+public/*
+!public/app.js
+!public/art.js
+!public/style.css
+!public/index.html
+!public/example.js
+!public/favicon.png
+!public/demo.png

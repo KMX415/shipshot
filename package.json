@@ -1,0 +1,27 @@
+{
+  "name": "shipshot",
+  "version": "1.0.0",
+  "description": "Turn development screenshots into illustrated release cards.",
+  "main": "server.js",
+  "scripts": {
+    "test": "node --test providers.test.js && node test.js",
+    "start": "node server.js",
+    "format": "prettier --write *.js public/*.js public/*.css public/*.html",
+    "check": "node check.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "commonjs",
+  "dependencies": {
+    "@fontsource-variable/geist": "^5.3.0"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22.14.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3"
+  }
+}

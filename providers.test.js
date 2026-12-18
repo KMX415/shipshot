@@ -1,0 +1,164 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const { configure, providers, validateScene } = require('./providers')
+const { createServer } = require('./server')
+const screenshot = require('node:fs').readFileSync('public/demo.png', 'base64')
+const fixture = {
+  source: 'A test build completed after two minutes.',
+  options: [
+    { headline: 'Builds finish faster', detail: 'The build completed in two minutes.' },
+    { headline: 'A shorter wait', detail: 'The test build now takes two minutes.' },
+    { headline: 'Two minutes to build', detail: 'A timed run completed.' },
+  ],
+}
+const scene = {
+  primary: '#ffaabb',
+  secondary: '#aaeeff',
+  objects: [{ path: 'M20 20L90 90Z', stroke: 'primary', width: 3, fill: 'none' }],
+}
+test('auto selection and configuration are explicit', () => {
+  assert.equal(configure({}).copy, 'demo')
+  assert.equal(configure({ ANTHROPIC_API_KEY: 'placeholder' }).art, 'claude')
+  assert.equal(configure({ OPENAI_API_KEY: 'a', ANTHROPIC_API_KEY: 'b' }).copy, 'openai')
+  assert.equal(configure({ OPENAI_API_KEY: 'a', SHIPSHOT_PROVIDER: 'codex' }).art, 'codex')
+  assert.throws(() => configure({ SHIPSHOT_ART_PROVIDER: 'openai' }))
+  assert.throws(() => configure({ SHIPSHOT_PROVIDER: 'invalid' }))
+  assert.throws(() =>
+    validateScene({ ...scene, objects: [{ ...scene.objects[0], path: '<script>' }] }),
+  )
+})
+async function serve(t, config, api) {
+  const server = createServer(config, api)
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => server.close())
+  const base = 'http://127.0.0.1:' + server.address().port
+  return (url, data, origin = base) =>
+    fetch(
+      base + url,
+      data
+        ? {
+            method: 'POST',
+            headers: { origin, 'content-type': 'application/json' },
+            body: JSON.stringify(data),
+          }
+        : {},
+    )
+}
+for (const [copy, art] of [
+  ['openai', 'openai'],
+  ['claude', 'claude'],
+  ['claude', 'openai'],
+  ['openai', 'claude'],
+]) {
+  test(copy + ' copy and ' + art + ' artwork use isolated requests', async (t) => {
+    const config = configure({
+      SHIPSHOT_PROVIDER: copy,
+      SHIPSHOT_ART_PROVIDER: art,
+      OPENAI_API_KEY: 'openai-mock',
+      ANTHROPIC_API_KEY: 'claude-mock',
+    })
+    const calls = []
+    const api = providers(
+      config,
+      () => assert.fail('CLI should not run'),
+      async (url, init) => {
+        const body = JSON.parse(init.body)
+        calls.push({ url, body, headers: init.headers })
+        if (url.includes('anthropic.com')) {
+          assert.equal(init.headers['x-api-key'], 'claude-mock')
+          assert(!init.headers.authorization)
+          assert.equal(body.output_config.format.type, 'json_schema')
+          return Response.json({
+            content: [{ type: 'text', text: JSON.stringify(calls.length === 1 ? fixture : scene) }],
+          })
+        }
+        assert.equal(init.headers.authorization, 'Bearer openai-mock')
+        assert(!init.headers['x-api-key'])
+        if (url.endsWith('/responses')) {
+          assert.equal(body.store, false)
+          assert.equal(body.text.format.strict, true)
+          return Response.json({
+            output: [
+              {
+                type: 'message',
+                content: [{ type: 'output_text', text: JSON.stringify(fixture) }],
+              },
+            ],
+          })
+        }
+        assert.equal(body.n, 1)
+        return Response.json({ data: [{ b64_json: screenshot }] })
+      },
+    )
+    const client = await serve(t, config, api)
+    const status = await (await client('/config')).json()
+    assert(!JSON.stringify(status).includes('-mock'))
+    assert.equal(status.copy, copy)
+    assert.equal(status.art, art)
+    const draft = await (
+      await client('/copy', { image: screenshot, project: 'Private test' })
+    ).json()
+    assert.deepEqual(draft, fixture)
+    assert.equal(calls.length, 1)
+    assert(JSON.stringify(calls[0].body).includes(screenshot))
+    assert.equal(
+      calls[0].url,
+      copy === 'openai'
+        ? 'https://api.openai.com/v1/responses'
+        : 'https://api.anthropic.com/v1/messages',
+    )
+    const result = await (
+      await client('/art', {
+        headline: 'Edited headline',
+        image: screenshot,
+        source: 'FORBIDDEN',
+        previous: [fixture],
+      })
+    ).json()
+    assert.equal(calls.length, 2)
+    const sent = JSON.stringify(calls[1].body)
+    assert(sent.includes('Edited headline'))
+    assert(
+      !sent.includes('FORBIDDEN') && !sent.includes(screenshot) && !sent.includes(fixture.source),
+    )
+    if (art === 'claude') assert.deepEqual(result.scene, scene)
+    else assert.equal(result.image, 'data:image/png;base64,' + screenshot)
+  })
+}
+test('rejects foreign requests and hides upstream secrets', async (t) => {
+  const config = configure({ OPENAI_API_KEY: 'secret-placeholder' })
+  let count = 0
+  const client = await serve(
+    t,
+    config,
+    providers(config, null, async () => {
+      count++
+      return new Response('secret-placeholder', { status: 401 })
+    }),
+  )
+  for (const file of ['/.env', '/server.js', '/private/example.js', '/private-screenshot.png'])
+    assert.equal((await client(file)).status, 404)
+  assert.equal((await client('/copy', {}, 'https://foreign.invalid')).status, 403)
+  assert.equal((await client('/copy', { image: 'invalid' })).status, 400)
+  assert.equal(count, 0)
+  const response = await client('/art', { headline: 'Fresh build' })
+  assert.equal(count, 1)
+  assert.equal(response.status, 502)
+  const body = await response.text()
+  assert.match(body, /401/)
+  assert(!body.includes('secret-placeholder'))
+})
+test('Codex retains separate CLI modes and plain text input', async (t) => {
+  const config = configure({ SHIPSHOT_PROVIDER: 'codex' })
+  const calls = []
+  const api = providers(config, async (prompt, art) => {
+    calls.push({ prompt, art })
+    return art ? { image: 'mock' } : fixture
+  })
+  const client = await serve(t, config, api)
+  assert.deepEqual(await (await client('/copy', { source: fixture.source })).json(), fixture)
+  await client('/art', { headline: 'Headline' })
+  assert(!calls[0].art)
+  assert(calls[1].art)
+  assert.match(calls[1].prompt, /image_gen/)
+})

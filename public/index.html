@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="favicon.png" />
+    <title>Shipshot — Card studio</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <nav>
+        <canvas id="logo" width="40" height="40"></canvas>Shipshot
+        <button id="provider" title="Provider settings">Connecting…</button
+        ><button id="fresh"><i data-i="plus"></i>New shot</button>
+      </nav>
+    </header>
+    <dialog id="setup">
+      <h2>Provider settings</h2>
+      <p id="providerStatus"></p>
+      <p>
+        Copy <code>.env.example</code> to <code>.env</code> in the app folder. Add one key and
+        restart Shipshot.
+      </p>
+      <ul>
+        <li><code>OPENAI_API_KEY</code> for OpenAI copy and images</li>
+        <li><code>ANTHROPIC_API_KEY</code> for Claude copy and vector scenes</li>
+        <li><code>SHIPSHOT_PROVIDER=codex</code> for a signed-in Codex CLI</li>
+      </ul>
+      <p>
+        With both keys, OpenAI is the default. Set <code>SHIPSHOT_PROVIDER=claude</code> and
+        <code>SHIPSHOT_ART_PROVIDER=openai</code> to mix providers.
+      </p>
+      <p>
+        Paste only content you can share with the selected provider. API calls use your own account.
+      </p>
+      <form method="dialog"><button>Close</button></form>
+    </dialog>
+    <main>
+      <section class="left">
+        <h2><i data-i="image"></i>1. Source <button id="view">View text</button></h2>
+        <div id="drop">
+          <button
+            id="browse"
+            aria-label="Paste screenshot from clipboard"
+            title="Paste screenshot from clipboard"
+          >
+            <img alt="Fictional build update" src="demo.png" id="thumb" /><span id="hint" hidden
+              >Click to paste a screenshot</span
+            >
+          </button>
+          <textarea
+            hidden
+            id="source"
+            aria-label="Source text"
+            placeholder="Paste your agent conversation here"
+          ></textarea>
+          <div class="row">
+            <button id="paste"><i data-i="copy"></i>Paste <kbd>Ctrl</kbd> <kbd>V</kbd></button
+            ><button id="upload"><i data-i="up"></i>Browse files</button>
+          </div>
+        </div>
+        <input type="file" id="file" accept="image/*" hidden />
+        <button id="generate"><i data-i="spark"></i><span>Rewrite copy</span></button>
+        <small id="privacy">Checking the configured provider…</small>
+        <hr />
+        <h2><i data-i="pen"></i>2. Pick &amp; edit copy</h2>
+        <div class="pair">
+          <label
+            >Project<input
+              id="project"
+              maxlength="24"
+              placeholder="Project name"
+              value="Orbit CI" /></label
+          ><label>Milestone<input id="milestone" maxlength="18" value="Sprint 7" /></label>
+        </div>
+        <div id="choices" role="group" aria-label="Copy options"></div>
+        <div id="editor">
+          <label>Headline<textarea id="headline" rows="2" maxlength="82"></textarea></label>
+          <label>Details<textarea id="detail" rows="3" maxlength="190"></textarea></label>
+        </div>
+      </section>
+      <section class="right">
+        <h2><i data-i="layout"></i>Live preview <span>1600 × 900 · PNG</span></h2>
+        <div class="frame"><canvas width="1600" height="900" id="card"></canvas></div>
+        <div class="progress"><span id="status" role="status"></span></div>
+        <div class="options">
+          <div>
+            <h3>Palette</h3>
+            <div id="themes"></div>
+          </div>
+          <div>
+            <h3>Rendering</h3>
+            <div id="styles"></div>
+          </div>
+        </div>
+        <label class="direction"
+          >3. Art direction <span>· optional</span
+          ><input
+            id="direction"
+            maxlength="240"
+            placeholder="Try a tiny robot paging a developer at a retro terminal"
+        /></label>
+        <div id="artControls">
+          <button id="back" title="Previous artwork" aria-label="Previous artwork">↶</button
+          ><button id="redraw"><i data-i="spark"></i><span>Generate artwork</span></button>
+        </div>
+        <small id="artInfo"></small>
+        <hr />
+        <div class="actions">
+          <button id="save"><i data-i="down"></i>Download PNG</button
+          ><button id="copy"><i data-i="copy"></i>Copy image</button>
+        </div>
+      </section>
+    </main>
+    <div id="toast" role="status" hidden></div>
+    <script src="example.js"></script>
+    <script src="art.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

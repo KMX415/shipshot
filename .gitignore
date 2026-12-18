@@ -1,0 +1,15 @@
+node_modules/
+*.log
+/*.png
+/sample*.json
+.env
+.env.*
+!.env.example
+private/
+*.local
+*.tmp
+*.zip
+playwright-report/
+test-results/
+.DS_Store
+Thumbs.db
