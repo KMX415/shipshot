@@ -1,6 +1,6 @@
 const fs = require('node:fs')
 const { spawnSync } = require('node:child_process')
-const { configure, testConnection } = require('./providers')
+const { configure, testConnection } = require('../src/providers')
 if (fs.existsSync('.env')) process.loadEnvFile('.env')
 const cfg = configure(process.env)
 async function check() {

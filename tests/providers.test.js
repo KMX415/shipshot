@@ -1,8 +1,8 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { configure, providers, validateScene } = require('./providers')
-const { createServer, verifiedProject } = require('./server')
-const screenshot = require('node:fs').readFileSync('public/demo.png', 'base64')
+const { configure, providers, validateScene } = require('../src/providers')
+const { createServer, verifiedProject } = require('../src/server')
+const screenshot = require('node:fs').readFileSync('src/public/demo.png', 'base64')
 const fixture = {
   project: 'Orbit CI',
   source: 'Project: Orbit CI. A test build completed after two minutes.',
@@ -142,7 +142,7 @@ test('rejects foreign requests and hides upstream secrets', async (t) => {
       return new Response('secret-placeholder', { status: 401 })
     }),
   )
-  for (const file of ['/.env', '/server.js', '/private/example.js', '/private-screenshot.png'])
+  for (const file of ['/.env', '/src/server.js', '/private/example.js', '/private-screenshot.png'])
     assert.equal((await client(file)).status, 404)
   assert.equal((await client('/copy', {}, 'https://foreign.invalid')).status, 403)
   assert.equal((await client('/copy', { image: 'invalid' })).status, 400)
@@ -170,7 +170,7 @@ test('Codex retains separate CLI modes and plain text input', async (t) => {
 })
 
 test('Astra uses structured Codex output for artwork only on Node', async (t) => {
-  const { settings } = require('./settings')
+  const { settings } = require('../src/settings')
   const config = configure({ SHIPSHOT_ART_PROVIDER: 'astra' })
   assert.equal(config.copy, 'demo')
   assert.throws(() => configure({ SHIPSHOT_PROVIDER: 'astra' }))
@@ -197,7 +197,7 @@ test('project names require source evidence', () => {
 })
 
 test('session keys, opt-in persistence, stale tabs, reset and safe metadata', async (t) => {
-  const { settings } = require('./settings')
+  const { settings } = require('../src/settings')
   const fs = require('node:fs')
   const dir = fs.mkdtempSync(require('node:path').join(require('node:os').tmpdir(), 'settings-'))
   const base = configure({ SHIPSHOT_PROVIDER: 'codex' })

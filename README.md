@@ -6,7 +6,7 @@ Paste a sprint update, pick one of three headlines and summaries, and edit it be
 
 ![Shipshot editor showing a build notification screenshot, three copy options and a live ASCII card preview](docs/studio.png)
 
-[Privacy](SECURITY.md) · [Contributing](CONTRIBUTING.md)
+[Privacy](docs/SECURITY.md) · [Contributing](docs/CONTRIBUTING.md)
 
 ## Quick start
 
@@ -79,7 +79,7 @@ Press **Ctrl+C** in the terminal to stop the app. Next time, open a terminal in 
 | Codex (Node only) | Text or Windows OCR | Codex's built-in image generation tool |
 | Preview | Included example | Included example |
 
-**Storage** — By default, entered keys stay in server memory until shutdown, including across page reloads. **Remember on this machine** saves entered keys and provider selections unencrypted under the user's home folder in `.shipshot/settings.json` or in the Compose settings volume. Only use this on a trusted machine. **Reset to startup** removes UI-saved settings and restores the launch configuration. It does not edit environment files or sign out of Codex. See [Security and privacy](SECURITY.md).
+**Storage** — By default, entered keys stay in server memory until shutdown, including across page reloads. **Remember on this machine** saves entered keys and provider selections unencrypted under the user's home folder in `.shipshot/settings.json` or in the Compose settings volume. Only use this on a trusted machine. **Reset to startup** removes UI-saved settings and restores the launch configuration. It does not edit environment files or sign out of Codex. See [Security and privacy](docs/SECURITY.md).
 
 ### Optional environment configuration
 
@@ -95,7 +95,7 @@ Run `npm run check` from Node to check the environment configuration only. It ch
 3. Review the selected copy, add optional art direction and click **Generate artwork**. Only your reviewed fields go into the art request. Copywriting can make up to two text-model requests to find three distinct options.
 4. Adjust the palette, switch between Original, Pixel and ASCII, edit text or export locally. **New artwork** requests another scene. The arrow restores previous art in the current tab. Reloading resets the editor.
 
-**Pasting immediately sends the screenshot to the configured API provider.** Crop secrets first. The Windows Codex path sends locally extracted text. Read [Security and privacy](SECURITY.md) before sharing code or private conversations.
+**Pasting immediately sends the screenshot to the configured API provider.** Crop secrets first. The Windows Codex path sends locally extracted text. Read [Security and privacy](docs/SECURITY.md) before sharing code or private conversations.
 
 ## Docker
 
@@ -107,7 +107,7 @@ Install the Codex CLI, sign in with `codex login`, and open **Settings → Artwo
 
 ## Development
 
-Run `npm ci`, `npx playwright install chromium --only-shell`, then `npm test`. Tests use simulated provider responses and clipboard writes. No real keys are needed. See [Contributing](CONTRIBUTING.md) and the [release checks](docs/release-checks.md).
+Run `npm ci`, `npx playwright install chromium --only-shell`, then `npm test`. Tests use simulated provider responses and clipboard writes. No real keys are needed. See [Contributing](docs/CONTRIBUTING.md) and the [release checks](docs/release-checks.md).
 
 ## License
 

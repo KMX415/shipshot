@@ -4,7 +4,7 @@ Shipshot is a single-user localhost app. Any process on the machine that can iss
 
 Keys typed into Settings go to the local server over loopback. The server returns only configuration status and never sends stored keys back to the browser. The app does not write keys to browser storage. Session keys last until server shutdown. Remembered keys are stored unencrypted in ~/.shipshot/settings.json or the Docker settings volume. A remembered key can be read by anyone with access to that file or volume. Reset to startup removes UI-saved settings. The operating system, Docker and backups may retain copies.
 
-You can also supply keys in the server environment or a private .env file. Never put them in public/, source code, screenshots or issues. Use a dedicated key and provider spending alerts. Rotate any exposed credential immediately. Docker operators can inspect container environments.
+You can also supply keys in the server environment or a private .env file. Never put them in src/public/, source code, screenshots or issues. Use a dedicated key and provider spending alerts. Rotate any exposed credential immediately. Docker operators can inspect container environments.
 
 ## What leaves the computer
 

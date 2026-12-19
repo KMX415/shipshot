@@ -240,7 +240,7 @@ function createServer(base, injected, dir, container = false, lookup = fetch) {
         return send(404, {})
       const file =
         name === 'geist.woff2'
-          ? 'node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2'
+          ? '../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2'
           : 'public/' + name
       return fs.readFile(path.join(__dirname, file), (err, data) => {
         if (err) return send(404, {})
@@ -339,7 +339,7 @@ function createServer(base, injected, dir, container = false, lookup = fetch) {
 }
 module.exports = { verifiedProject, readArtwork, selectCopy, createServer }
 if (require.main === module) {
-  const file = path.join(__dirname, '.env')
+  const file = path.join(__dirname, '..', '.env')
   if (fs.existsSync(file)) process.loadEnvFile(file)
   const port = Number(process.env.PORT || 4178)
   const config = configure(process.env)

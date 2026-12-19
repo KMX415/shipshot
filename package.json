@@ -2,13 +2,13 @@
   "name": "shipshot",
   "version": "1.0.0",
   "description": "Turn development screenshots into illustrated release cards.",
-  "main": "server.js",
+  "main": "src/server.js",
   "scripts": {
-    "test": "node --test providers.test.js && node test.js && node preview.test.js",
-    "start": "node server.js",
-    "format": "prettier --write *.js public/*.js public/*.css public/*.html",
-    "check": "node check.js",
-    "release:local": "node package-release.js"
+    "test": "node --test tests/providers.test.js && node tests/editor.test.js && node tests/preview.test.js",
+    "start": "node src/server.js",
+    "format": "prettier --write \"{src,scripts,tests}/**/*.{js,css,html}\"",
+    "check": "node scripts/check.js",
+    "release:local": "node scripts/package-release.js"
   },
   "keywords": [],
   "author": "",
@@ -24,5 +24,10 @@
   "devDependencies": {
     "playwright": "^1.66.1",
     "prettier": "^3.10.3"
+  },
+  "prettier": {
+    "semi": false,
+    "singleQuote": true,
+    "printWidth": 100
   }
 }

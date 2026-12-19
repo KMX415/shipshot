@@ -1,7 +1,7 @@
 const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
-const { createServer } = require('./server')
+const { createServer } = require('../src/server')
 
 // Run the same preview checks against a local test server or the Compose service.
 async function smoke() {

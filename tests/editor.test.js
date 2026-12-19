@@ -2,7 +2,7 @@ const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
-const { readArtwork, selectCopy, createServer } = require('./server')
+const { readArtwork, selectCopy, createServer } = require('../src/server')
 const old = { headline: 'Agents send alerts', detail: 'The desktop shows a notification.' }
 const next = {
   headline: 'No more dashboard checks',
@@ -29,7 +29,7 @@ assert.equal(
   const dir = path.join(home, 'generated_images', thread)
   fs.mkdirSync(dir, { recursive: true })
   const png = path.join(dir, 'exec-test.png')
-  fs.copyFileSync('public/demo.png', png)
+  fs.copyFileSync('src/public/demo.png', png)
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1050 } })
     const errors = []
@@ -111,7 +111,7 @@ assert.equal(
     await page.click('#fresh')
     const chooser = page.waitForEvent('filechooser')
     await page.click('#upload')
-    await (await chooser).setFiles('public/demo.png')
+    await (await chooser).setFiles('src/public/demo.png')
     assert.equal(choosers, 1)
     await page.waitForSelector('#thumb:visible')
     assert.equal(copyCalls, 2)
