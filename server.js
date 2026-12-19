@@ -5,7 +5,7 @@ const path = require('node:path')
 const http = require('node:http')
 const os = require('node:os')
 const readline = require('node:readline')
-const { configure, providers, ProviderError } = require('./providers')
+const { configure, providers, ProviderError, testConnection } = require('./providers')
 function childEnv() {
   const env = { ...process.env }
   delete env.OPENAI_API_KEY
@@ -200,7 +200,7 @@ const types = {
   '.png': 'image/png',
   '.woff2': 'font/woff2',
 }
-function createServer(base, injected, dir, container = false) {
+function createServer(base, injected, dir, container = false, lookup = fetch) {
   const store = settings(base, dir, container)
   let config = store.current()
   let api = injected || providers(config, runCodex)
@@ -246,30 +246,37 @@ function createServer(base, injected, dir, container = false) {
     }
     if (
       req.method !== 'POST' ||
-      !['/copy', '/art', '/settings'].includes(req.url) ||
+      !['/copy', '/art', '/settings', '/connection'].includes(req.url) ||
       req.headers.origin !== 'http://' + req.headers.host ||
       req.headers['content-type'] !== 'application/json'
     )
       return send(403, {})
-    if (busy) return send(409, { error: 'Another shot is generating. Try again shortly.' })
-    busy = true
+    const testing = req.url === '/connection'
+    if (!testing && busy)
+      return send(409, { error: 'Another shot is generating. Try again shortly.' })
+    if (!testing) busy = true
     let source = ''
     try {
       let body = ''
       req.setEncoding('utf8')
       for await (const chunk of req) {
         body += chunk
-        if (body.length > (req.url === '/settings' ? 8192 : 16000000))
+        if (body.length > (testing || req.url === '/settings' ? 8192 : 16000000))
           return send(413, { error: 'Please crop your screenshot.' })
       }
       const data = JSON.parse(body)
       if (
-        (req.url === '/settings' || data.settingsVersion !== undefined) &&
+        (testing || req.url === '/settings' || data.settingsVersion !== undefined) &&
         data.settingsVersion !== store.status().version
       )
         return send(409, {
           error: 'Settings changed in another tab. Reopen Settings and review your providers.',
         })
+      if (testing) {
+        if (typeof data.key !== 'string') return send(400, { error: 'Invalid key field.' })
+        const result = await testConnection(config, data.provider, data.key, lookup)
+        return send(200, result)
+      }
       if (req.url === '/settings') {
         const state = store.update(data)
         config = store.current()
@@ -309,6 +316,10 @@ function createServer(base, injected, dir, container = false) {
         })
       send(200, result)
     } catch (e) {
+      if (testing)
+        return send(400, {
+          error: e instanceof ProviderError ? e.message : 'Connection check failed.',
+        })
       const generic =
         req.url === '/art'
           ? 'Artwork failed. Your copy is safe. Check provider usage before retrying.'
@@ -318,7 +329,7 @@ function createServer(base, injected, dir, container = false) {
         error: e instanceof ProviderError ? e.message : generic,
       })
     } finally {
-      busy = false
+      if (!testing) busy = false
     }
   })
 }

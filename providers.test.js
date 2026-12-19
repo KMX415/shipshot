@@ -221,3 +221,56 @@ test('session keys, opt-in persistence, stale tabs, reset and safe metadata', as
   assert.equal(reset.keys.openai, 'missing')
   assert.deepEqual(fs.readdirSync(dir), [])
 })
+test('connection checks use only provider metadata and never update settings', async (t) => {
+  const requests = []
+  const fake = async (url, init) => {
+    requests.push({ url, ...init })
+    if (url.endsWith('gpt-image-2')) return new Response('private error', { status: 403 })
+    if (init.headers['x-api-key'] === 'sk-ant-invalid')
+      return new Response('secret payload', { status: 401 })
+    return Response.json(url.includes('anthropic.com') ? { type: 'model' } : { object: 'model' })
+  }
+  const server = createServer(
+    configure({ SHIPSHOT_PROVIDER: 'codex', ANTHROPIC_API_KEY: 'sk-ant-stored' }),
+    undefined,
+    undefined,
+    false,
+    fake,
+  )
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => server.close())
+  const origin = 'http://127.0.0.1:' + server.address().port
+  const status = async () => (await fetch(origin + '/config')).json()
+  const before = await status()
+  const check = async (provider, key, version = before.version) => {
+    const response = await fetch(origin + '/connection', {
+      method: 'POST',
+      headers: { origin, 'content-type': 'application/json' },
+      body: JSON.stringify({ provider, key, settingsVersion: version }),
+    })
+    return response.json()
+  }
+  assert((await check('openai', '')).error)
+  assert((await check('openai', 'sk-ant-example')).error)
+  assert((await check('bad', 'something')).error)
+  assert((await check('claude', '', 'expired')).error)
+  assert.equal(requests.length, 0)
+  const mixed = await check('openai', 'sk-unsaved')
+  assert.deepEqual(
+    mixed.checks.map((c) => c.ok),
+    [true, false],
+  )
+  assert(!JSON.stringify(mixed).includes('private error'))
+  assert.equal(requests[0].headers.authorization, 'Bearer sk-unsaved')
+  assert.equal(requests[1].headers.authorization, 'Bearer sk-unsaved')
+  assert.equal(requests[0].url, 'https://api.openai.com/v1/models/gpt-4.1-mini')
+  const rejected = await check('claude', 'sk-ant-invalid')
+  assert.match(rejected.checks[0].error, /rejected/)
+  assert(!JSON.stringify(rejected).includes('secret payload'))
+  assert((await check('claude', '')).ok)
+  assert.equal(requests[3].headers['x-api-key'], 'sk-ant-stored')
+  assert.equal(requests[3].url, 'https://api.anthropic.com/v1/models/claude-sonnet-4-6')
+  assert.equal(requests.length, 4)
+  assert(requests.every((r) => r.method === 'GET' && !r.body && r.redirect === 'error'))
+  assert.deepEqual(await status(), before)
+})

@@ -1,6 +1,6 @@
 const fs = require('node:fs')
 const { spawnSync } = require('node:child_process')
-const { configure } = require('./providers')
+const { configure, testConnection } = require('./providers')
 if (fs.existsSync('.env')) process.loadEnvFile('.env')
 const cfg = configure(process.env)
 async function check() {
@@ -24,31 +24,10 @@ async function check() {
       console.log('Codex CLI sign-in detected.')
       continue
     }
-    const claude = name === 'claude'
-    const base = claude
-      ? 'https://api.anthropic.com/v1/models/'
-      : 'https://api.openai.com/v1/models/'
-    const headers = claude
-      ? { 'x-api-key': cfg.claude, 'anthropic-version': '2023-06-01' }
-      : { authorization: 'Bearer ' + cfg.openai }
-    const models = claude
-      ? [cfg.claudeModel]
-      : [cfg.copy === name && cfg.textModel, cfg.art === name && cfg.imageModel].filter(Boolean)
-    for (const model of models) {
-      const r = await fetch(base + encodeURIComponent(model), {
-        headers,
-        redirect: 'error',
-        signal: AbortSignal.timeout(15000),
-      })
-      if (!r.ok)
-        throw Error(
-          name +
-            ' model lookup returned HTTP ' +
-            r.status +
-            '. Check key, model, and model-read permissions.',
-        )
-      console.log(name + ' model metadata accessible: ' + model)
-    }
+    const result = await testConnection(cfg, name, '', fetch, true)
+    for (const check of result.checks)
+      console.log(check.model, check.ok ? 'Model metadata accessible' : check.error)
+    if (!result.ok) process.exitCode = 1
   }
 }
 check().catch((e) => {

@@ -30,26 +30,40 @@
           <label for="openaiKey">OpenAI API key</label
           ><button type="button" id="removeOpenai">Remove</button>
         </div>
-        <input
-          id="openaiKey"
-          type="password"
-          autocomplete="new-password"
-          spellcheck="false"
-          maxlength="2048"
-          placeholder="sk-…"
-        />
+        <div class="keyEntry">
+          <input
+            id="openaiKey"
+            type="password"
+            autocomplete="new-password"
+            spellcheck="false"
+            maxlength="2048"
+            placeholder="sk-…"
+          /><button type="button" id="openaiTest" aria-label="Test OpenAI connection">
+            Test connection
+          </button>
+        </div>
+        <div role="status" class="connectionStatus" id="openaiStatus"></div>
         <div class="keyField">
           <label for="claudeKey">Claude API key</label
           ><button type="button" id="removeClaude">Remove</button>
         </div>
-        <input
-          id="claudeKey"
-          type="password"
-          autocomplete="new-password"
-          spellcheck="false"
-          maxlength="2048"
-          placeholder="sk-ant-…"
-        />
+        <div class="keyEntry">
+          <input
+            id="claudeKey"
+            type="password"
+            autocomplete="new-password"
+            spellcheck="false"
+            maxlength="2048"
+            placeholder="sk-ant-…"
+          /><button type="button" id="claudeTest" aria-label="Test Claude connection">
+            Test connection
+          </button>
+        </div>
+        <div role="status" class="connectionStatus" id="claudeStatus"></div>
+        <p class="lookupNote">
+          Tests check model access without saving keys or generating content. Billing and quota are
+          not verified.
+        </p>
         <label class="remember"
           ><input type="checkbox" id="remember" />Remember on this machine</label
         >

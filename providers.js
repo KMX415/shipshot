@@ -188,4 +188,55 @@ function providers(config, runCodex, request = fetch) {
     },
   }
 }
-module.exports = { configure, providers, ProviderError, validateScene }
+async function testConnection(config, provider, entered, request = fetch, activeOnly = false) {
+  if (!['openai', 'claude'].includes(provider)) throw new ProviderError('Choose OpenAI or Claude.')
+  const claude = provider === 'claude'
+  const key = entered?.trim() || config[provider]
+  if (!key) throw new ProviderError('Enter a key to test.')
+  if (key.length > 2048 || !/^[!-~]+$/.test(key) || key.startsWith('sk-ant-') !== claude)
+    throw new ProviderError('Check the key and provider field.')
+  const base = claude ? 'https://api.anthropic.com/v1/models/' : 'https://api.openai.com/v1/models/'
+  const headers = claude
+    ? { 'x-api-key': key, 'anthropic-version': '2023-06-01' }
+    : { authorization: 'Bearer ' + key }
+  const models = claude
+    ? [config.claudeModel]
+    : [
+        (!activeOnly || config.copy === provider) && config.textModel,
+        (!activeOnly || config.art === provider) && config.imageModel,
+      ].filter(Boolean)
+  const checks = await Promise.all(
+    [...new Set(models)].map(async (model) => {
+      try {
+        const response = await request(base + encodeURIComponent(model), {
+          method: 'GET',
+          headers,
+          redirect: 'error',
+          signal: AbortSignal.timeout(12000),
+        })
+        if (response.ok) {
+          const data = await response.json()
+          if (data?.object === 'model' || data?.type === 'model') return { model, ok: true }
+          return { model, ok: false, error: 'Unexpected provider response.' }
+        }
+        const error =
+          {
+            401: 'Key rejected. Check the key.',
+            403: 'Access denied. Check model-read permissions.',
+            404: 'Model unavailable. Check model access.',
+            429: 'Rate limited. Try later or check billing.',
+          }[response.status] || 'Provider unavailable. Try again later.'
+        return { model, ok: false, error }
+      } catch (e) {
+        return {
+          model,
+          ok: false,
+          error: e.name === 'TimeoutError' ? 'Request timed out.' : 'Could not reach the provider.',
+        }
+      }
+    }),
+  )
+  return { ok: checks.every((item) => item.ok), checks }
+}
+
+module.exports = { testConnection, configure, providers, ProviderError, validateScene }

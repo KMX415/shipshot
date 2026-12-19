@@ -309,6 +309,69 @@ async function refresh() {
 const ready = refresh()
 const keyNames = ['openai', 'claude']
 const removeButton = (name) => $(name === 'openai' ? 'removeOpenai' : 'removeClaude')
+const lookups = new Map()
+function clearTest(name) {
+  lookups.get(name)?.abort()
+  lookups.delete(name)
+  const button = $(name + 'Test')
+  button.disabled = false
+  button.textContent = 'Test connection'
+  $(name + 'Status').textContent = ''
+}
+for (const provider of keyNames) {
+  const button = $(provider + 'Test')
+  const status = $(provider + 'Status')
+  button.onclick = async () => {
+    const key = $(provider + 'Key').value.trim()
+    clearTest(provider)
+    if (
+      !key &&
+      (currentConfig.keys[provider] === 'missing' ||
+        removeButton(provider).dataset.remove === 'true')
+    ) {
+      status.dataset.state = 'error'
+      status.textContent = 'Enter a key to test.'
+      return
+    }
+    const controller = new AbortController()
+    lookups.set(provider, controller)
+    button.disabled = true
+    button.textContent = 'Checking…'
+    status.dataset.state = ''
+    status.textContent = 'Checking model access…'
+    try {
+      const response = await fetch('/connection', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({ provider, key, settingsVersion: currentConfig.version }),
+      })
+      const result = await response.json()
+      if (controller.signal.aborted) return
+      status.dataset.state = result.ok ? 'success' : 'error'
+      if (!response.ok) {
+        status.textContent = result.error
+        return
+      }
+      status.textContent = result.ok
+        ? 'Connected · ' + result.checks.map((item) => item.model).join(', ')
+        : result.checks
+            .map((item) => item.model + ' — ' + (item.ok ? 'Connected' : item.error))
+            .join('\n')
+    } catch {
+      if (controller.signal.aborted) return
+      status.dataset.state = 'error'
+      status.textContent = 'Could not reach Shipshot. Check the local server.'
+    } finally {
+      if (!controller.signal.aborted) {
+        lookups.delete(provider)
+        button.disabled = false
+        button.textContent = 'Test connection'
+      }
+    }
+  }
+}
+
 function describe() {
   const art = $('artProvider').value
   $('providerNote').textContent =
@@ -329,6 +392,7 @@ async function openSettings() {
   if (running || $('setup').open) return
   const config = await refresh()
   if (!config || running || $('setup').open) return
+  keyNames.forEach(clearTest)
   $('providerForm').reset()
   $('settingsError').textContent = ''
   for (const [field, value] of [
@@ -361,6 +425,7 @@ async function openSettings() {
 }
 $('provider').onclick = openSettings
 $('setup').onclose = () => {
+  keyNames.forEach(clearTest)
   $('providerForm').reset()
 }
 $('closeSettings').onclick = () => $('setup').close()
@@ -373,6 +438,7 @@ for (const name of keyNames) {
   const input = $(name + 'Key'),
     button = removeButton(name)
   input.oninput = () => {
+    clearTest(name)
     if (!input.value.trim()) return
     button.dataset.remove = 'false'
     button.textContent = 'Remove'
@@ -381,6 +447,7 @@ for (const name of keyNames) {
     describe()
   }
   button.onclick = () => {
+    clearTest(name)
     const remove = button.dataset.remove !== 'true'
     button.dataset.remove = String(remove)
     button.textContent = remove ? 'Undo removal' : 'Remove'
@@ -391,6 +458,7 @@ for (const name of keyNames) {
 let saving = false
 async function saveSettings(reset) {
   if (saving) return
+  keyNames.forEach(clearTest)
   saving = true
   const data = { settingsVersion: currentConfig.version, reset }
   if (!reset) {

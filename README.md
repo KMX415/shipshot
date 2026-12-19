@@ -29,7 +29,8 @@ Open [localhost:4178](http://127.0.0.1:4178/). Without credentials Shipshot star
 
 1. Open **Settings** in the header. Enter an [OpenAI API key](https://platform.openai.com/api-keys), a [Claude API key](https://console.anthropic.com/) or both.
 2. Select **Card copy** and **Artwork** independently. For example, choose Claude for the drafts and OpenAI for illustrations.
-3. Click **Apply settings**. Changes take effect immediately for this server. Applying settings does not make a paid request or verify the key. Other tabs should refresh their settings before generating.
+3. Click **Test connection** beside either key. A blank field checks the key already configured for that provider. Shipshot looks up model metadata without saving changes, sending screenshots, or generating content. OpenAI checks both configured models. A restricted key might lack model-read permission. A successful check does not guarantee billing or quota.
+4. Click **Apply settings**. Changes take effect immediately for this server. Applying settings does not make a paid request or verify the key. Other tabs should refresh their settings before generating.
 
 ![Provider settings with empty key fields](docs/settings.png)
 

@@ -8,6 +8,8 @@ You can also supply keys in the server environment or a private .env file. Never
 
 ## What leaves the computer
 
+- **Test connection** sends only the selected credential to its provider for model metadata lookups. It never forwards a screenshot or card copy, saves the typed key, or returns upstream error bodies.
+
 - Pasting an image immediately requests drafts. In API modes the selected copy provider receives the screenshot as PNG and recent wording for that source. A file upload waits for the draft button. Crop credentials, personal data and confidential code **before** pasting. Plain text works too.
 - Windows Codex mode sends locally recognized text instead of image pixels. It runs a read-only ephemeral CLI session with shell tools disabled. The CLI can create its own logs and generated image files under its home directory.
 - Drafts are checked for repetition and first-person language. The app can make one additional text request with extracted text if three distinct options were not returned.

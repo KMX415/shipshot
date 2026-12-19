@@ -626,3 +626,50 @@ dialog form {
     margin-left: 0;
   }
 }
+.keyEntry {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 6px;
+}
+.keyEntry input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.keyEntry button {
+  font-size: 12px;
+  padding: 8px 11px;
+  color: #ffab87;
+  background: #332119;
+  border-color: #69412c;
+  white-space: nowrap;
+}
+.connectionStatus {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #b5b4bd;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.connectionStatus:not(:empty) {
+  margin-top: 6px;
+}
+.connectionStatus[data-state='success'] {
+  color: #7bdfac;
+}
+.connectionStatus[data-state='error'] {
+  color: #ffad89;
+}
+#setup .lookupNote {
+  font-size: 12px;
+  margin-top: 12px;
+}
+@media (max-width: 360px) {
+  .keyEntry {
+    flex-wrap: wrap;
+  }
+  .keyEntry input {
+    flex-basis: 100%;
+  }
+}
