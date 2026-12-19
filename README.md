@@ -1,6 +1,8 @@
 # Shipshot
 
-**Turn a development screenshot into a card your friends can understand.** Paste a sprint update, pick one of three headlines and summaries, and edit it before requesting artwork. Copy a 1600 × 900 PNG straight into Discord.
+**Turn agent conversations, sprint summaries, and development screenshots into beautiful, shareable graphics that explain what you shipped and why it matters.**
+
+Paste a sprint update, pick one of three headlines and summaries, and edit it before requesting artwork. Copy a 1600 × 900 PNG straight into Discord.
 
 ![Shipshot editor showing a build notification screenshot, three copy options and a live ASCII card preview](docs/studio.png)
 
