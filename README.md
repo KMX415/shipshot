@@ -75,6 +75,7 @@ Press **Ctrl+C** in the terminal to stop the app. Next time, open a terminal in 
 | --- | --- | --- |
 | OpenAI | GPT-4.1 mini reads images or text | GPT Image 2 via the Images API |
 | Claude | Claude Sonnet 4.6 reads images or text | Claude designs a custom vector scene drawn locally on Canvas |
+| Astra (Node only) | Artwork only | GPT-6.3-Astra designs a vector scene through the signed-in Codex CLI for local rendering |
 | Codex (Node only) | Text or Windows OCR | Codex's built-in image generation tool |
 | Preview | Included example | Included example |
 
@@ -100,9 +101,9 @@ Run `npm run check` from Node to check the environment configuration only. It ch
 
 The optional .env file must use API or preview providers for this deployment. Run `docker compose down` to stop. The supplied Compose configuration publishes only on loopback. Keep the app private. The image contains neither a Codex installation nor Windows OCR.
 
-## Codex setup
+## Codex and Astra setup
 
-Install the Codex CLI, sign in with `codex login`, and select Codex in Settings. Use a CLI version with JSON events, structured output and image generation support. Screenshot extraction needs Windows PowerShell 5.1 and Windows OCR language support. Paste text on other systems. On Windows, Shipshot.cmd launches the app on the default port after dependency installation. If you change the port, use npm start instead.
+Install the Codex CLI, sign in with `codex login`, and open **Settings → Artwork**. Choose **Astra (vector)** for vector scenes based on your edited copy or **Codex** for the built-in image generator. Both use your Codex sign-in. You can also set `SHIPSHOT_ART_PROVIDER=astra` at startup. Use a CLI version with JSON events, structured output and image generation support. Screenshot extraction needs Windows PowerShell 5.1 and Windows OCR language support. Paste text on other systems. On Windows, Shipshot.cmd launches the app on the default port after dependency installation. If you change the port, use npm start instead.
 
 ## Development
 

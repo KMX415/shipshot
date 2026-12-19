@@ -272,7 +272,13 @@ $('generate').onclick = () => generate(false)
 $('redraw').onclick = () => generate(true)
 let running = false
 let currentConfig
-const labels = { openai: 'OpenAI', claude: 'Claude', codex: 'Codex', demo: 'Preview' }
+const labels = {
+  openai: 'OpenAI',
+  claude: 'Claude',
+  codex: 'Codex',
+  astra: 'Astra',
+  demo: 'Preview',
+}
 function applyConfig(config) {
   currentConfig = config
   const copy = labels[config.copy],
@@ -289,8 +295,8 @@ function applyConfig(config) {
   $('artInfo').textContent =
     config.art === 'demo'
       ? 'Choose an artwork provider in Settings.'
-      : config.art === 'claude'
-        ? 'Claude designs vector artwork from the edited copy.'
+      : ['claude', 'astra'].includes(config.art)
+        ? art + ' designs vector artwork from the edited copy.'
         : art + ' generates one image from the edited copy and art direction.'
   return config
 }
@@ -375,13 +381,15 @@ for (const provider of keyNames) {
 function describe() {
   const art = $('artProvider').value
   $('providerNote').textContent =
-    art === 'claude'
-      ? 'Claude draws vector scenes for local rendering.'
-      : art === 'openai'
-        ? 'OpenAI generates illustrations using your API account.'
-        : art === 'codex'
-          ? 'Artwork uses the signed-in Codex CLI.'
-          : 'Preview uses the sample artwork.'
+    art === 'astra'
+      ? 'GPT-6.3-Astra draws vector scenes through your signed-in Codex CLI.'
+      : art === 'claude'
+        ? 'Claude draws vector scenes for local rendering.'
+        : art === 'openai'
+          ? 'OpenAI generates illustrations using your API account.'
+          : art === 'codex'
+            ? 'Codex uses its built-in image generator.'
+            : 'Preview uses the sample artwork.'
   $('storageNote').textContent = $('remember').checked
     ? 'Saves selections and entered keys unencrypted in ' +
       (currentConfig.container ? 'the local Docker volume.' : '~/.shipshot/settings.json.')
@@ -405,6 +413,8 @@ async function openSettings() {
       if (config.container && name === 'codex') continue
       select.add(new Option(labels[name], name))
     }
+    if (field === 'artProvider' && !config.container)
+      select.add(new Option('Astra (vector)', 'astra'))
     select.value = value
   }
   $('remember').checked = config.remembered

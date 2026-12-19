@@ -5,7 +5,7 @@ if (fs.existsSync('.env')) process.loadEnvFile('.env')
 const cfg = configure(process.env)
 async function check() {
   console.log('Copy: %s | Artwork: %s', cfg.copy, cfg.art)
-  for (const name of new Set([cfg.copy, cfg.art])) {
+  for (const name of new Set([cfg.copy, cfg.art === 'astra' ? 'codex' : cfg.art])) {
     if (name === 'demo') {
       console.log('Preview only. See .env.example to configure generation.')
       continue

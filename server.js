@@ -29,27 +29,30 @@ const common = [
   '--skip-git-repo-check',
 ]
 
-async function runCodex(prompt, art = false) {
+async function runCodex(prompt, { image = false, model, schema } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shipshot-'))
   const file = path.join(dir, 'card.json')
-  const args = art
+  const schemaFile = path.join(dir, 'scene.json')
+  const args = image
     ? ['--enable', 'image_generation']
     : [
+        ...(model ? ['-m', model] : []),
         '--disable',
         'image_generation',
         '--output-schema',
-        path.join(__dirname, 'schema.json'),
+        schema ? schemaFile : path.join(__dirname, 'schema.json'),
         '-o',
         file,
       ]
   let thread = ''
   try {
+    if (schema) fs.writeFileSync(schemaFile, JSON.stringify(schema))
     await new Promise((resolve, reject) => {
       const cli = spawn('codex', [...common, ...args, '-'], {
         cwd: dir,
         env: childEnv(),
         windowsHide: true,
-        timeout: art ? 540000 : 120000,
+        timeout: image ? 540000 : schema ? 240000 : 120000,
         stdio: ['pipe', 'pipe', 'ignore'],
       })
       readline.createInterface({ input: cli.stdout }).on('line', (line) => {
@@ -63,9 +66,10 @@ async function runCodex(prompt, art = false) {
       cli.on('close', (code) => (code ? reject(Error('Codex exit ' + code)) : resolve()))
       cli.stdin.end(prompt)
     })
-    if (!art) return JSON.parse(fs.readFileSync(file, 'utf8'))
+    if (!image) return JSON.parse(fs.readFileSync(file, 'utf8'))
     return readArtwork(process.env.CODEX_HOME || path.join(os.homedir(), '.codex'), thread)
   } finally {
+    if (schema) fs.rmSync(schemaFile, { force: true })
     fs.rmSync(file, { force: true })
     try {
       fs.rmdirSync(dir)

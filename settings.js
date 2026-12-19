@@ -2,21 +2,22 @@ const fs = require('node:fs')
 const path = require('node:path')
 const os = require('node:os')
 const { randomUUID } = require('node:crypto')
-const { ProviderError } = require('./providers')
+const { ProviderError, supported } = require('./providers')
 
 function storageDirectory() {
   return process.env.SHIPSHOT_CONTAINER === '1' ? '/app/data' : path.join(os.homedir(), '.shipshot')
 }
 function settings(base, dir, container = false) {
   const file = dir && path.join(dir, 'settings.json')
-  const names = container ? ['openai', 'claude', 'demo'] : ['openai', 'claude', 'codex', 'demo']
   let overrides = {}
   let remembered = false
   let version = randomUUID()
   function resolve(prefs) {
     const config = { ...base, ...prefs }
-    for (const name of [config.copy, config.art]) {
-      if (!names.includes(name)) throw new ProviderError('Choose a supported provider.')
+    for (const field of ['copy', 'art']) {
+      const name = config[field]
+      if (!supported(name, field, container))
+        throw new ProviderError('Choose a supported provider.')
       if (name === 'openai' && !config.openai) throw new ProviderError('Enter an OpenAI API key.')
       if (name === 'claude' && !config.claude) throw new ProviderError('Enter a Claude API key.')
     }

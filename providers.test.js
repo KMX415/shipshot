@@ -157,7 +157,7 @@ test('rejects foreign requests and hides upstream secrets', async (t) => {
 test('Codex retains separate CLI modes and plain text input', async (t) => {
   const config = configure({ SHIPSHOT_PROVIDER: 'codex' })
   const calls = []
-  const api = providers(config, async (prompt, art) => {
+  const api = providers(config, async (prompt, { image: art } = {}) => {
     calls.push({ prompt, art })
     return art ? { image: 'mock' } : fixture
   })
@@ -167,6 +167,25 @@ test('Codex retains separate CLI modes and plain text input', async (t) => {
   assert(!calls[0].art)
   assert(calls[1].art)
   assert.match(calls[1].prompt, /image_gen/)
+})
+
+test('Astra uses structured Codex output for artwork only on Node', async (t) => {
+  const { settings } = require('./settings')
+  const config = configure({ SHIPSHOT_ART_PROVIDER: 'astra' })
+  assert.equal(config.copy, 'demo')
+  assert.throws(() => configure({ SHIPSHOT_PROVIDER: 'astra' }))
+  assert.throws(() => settings(config, null, true).current())
+  assert.throws(() => settings(config).update({ copy: 'astra', art: 'demo' }))
+  const api = providers(config, async (prompt, options) => {
+    assert.equal(options.model, 'gpt-6.3-astra')
+    assert(!options.image)
+    assert.equal(options.schema.properties.objects.type, 'array')
+    assert.match(prompt, /Edited headline/)
+    return scene
+  })
+  const client = await serve(t, config, api)
+  assert.deepEqual(await (await client('/art', { headline: 'Edited headline' })).json(), { scene })
+  await assert.rejects(providers(config, async () => ({})).artwork('test', {}), /invalid drawing/)
 })
 
 test('project names require source evidence', () => {

@@ -28,14 +28,20 @@ const sceneSchema = {
   },
 }
 class ProviderError extends Error {}
+function supported(name, field, container = false) {
+  return (
+    ['openai', 'claude', 'demo'].includes(name) ||
+    (!container && (name === 'codex' || (field === 'art' && name === 'astra')))
+  )
+}
 function configure(env) {
   const openai = env.OPENAI_API_KEY?.trim()
   const claude = env.ANTHROPIC_API_KEY?.trim()
   const requested = env.SHIPSHOT_PROVIDER || 'auto'
   const copy = requested === 'auto' ? (openai ? 'openai' : claude ? 'claude' : 'demo') : requested
   const art = env.SHIPSHOT_ART_PROVIDER || copy
-  for (const name of [copy, art]) {
-    if (!['openai', 'claude', 'codex', 'demo'].includes(name))
+  for (const [field, name] of Object.entries({ copy, art })) {
+    if (!supported(name, field, env.SHIPSHOT_CONTAINER === '1'))
       throw Error('Unknown Shipshot provider. Check .env.example.')
     if (name === 'openai' && !openai) throw Error('Set OPENAI_API_KEY in .env to use OpenAI.')
     if (name === 'claude' && !claude) throw Error('Set ANTHROPIC_API_KEY in .env to use Claude.')
@@ -70,7 +76,7 @@ function validateScene(scene) {
         !Number.isFinite(o.width),
     )
   ) {
-    throw new ProviderError('Claude returned an invalid drawing. Your copy is safe.')
+    throw new ProviderError('The artwork provider returned an invalid drawing. Your copy is safe.')
   }
   return { primary: scene.primary, secondary: scene.secondary, objects: scene.objects }
 }
@@ -171,15 +177,20 @@ function providers(config, runCodex, request = fetch) {
           'Call the built-in image_gen image generation tool exactly once. No other tools. Never retry. Return DONE after generating. ' +
             prompt +
             JSON.stringify(brief),
-          true,
+          { image: true },
         )
-      if (config.art === 'claude') {
+      if (config.art === 'claude' || config.art === 'astra') {
         const instructions =
           prompt +
           ' Design a vector scene on a 600 by 600 canvas, 22 unit margin. Use 16 to 32 ordered filled shapes with bold silhouettes. Use SVG path data only starting with M, no markup. Use two contrasting #RRGGBB hex colors. Ink is near black, shade and mid are darker versions of primary. The renderer adds ASCII texture. Use width 0 for no stroke.'
-        return {
-          scene: validateScene(await structured('claude', instructions, brief, sceneSchema)),
-        }
+        const drawing =
+          config.art === 'astra'
+            ? await runCodex(instructions + '\n' + JSON.stringify(brief), {
+                model: 'gpt-6.3-astra',
+                schema: sceneSchema,
+              })
+            : await structured('claude', instructions, brief, sceneSchema)
+        return { scene: validateScene(drawing) }
       }
       if (config.art === 'demo') throw new ProviderError('Configure an artwork provider in .env.')
       const result = await post('openai', 'images/generations', {
@@ -247,4 +258,4 @@ async function testConnection(config, provider, entered, request = fetch, active
   return { ok: checks.every((item) => item.ok), checks }
 }
 
-module.exports = { testConnection, configure, providers, ProviderError, validateScene }
+module.exports = { supported, testConnection, configure, providers, ProviderError, validateScene }
