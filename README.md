@@ -2,9 +2,9 @@
 
 **Turn a development screenshot into a card your friends can understand.** Paste a sprint update, pick one of three headlines and summaries, and edit it before requesting artwork. Copy a 1600 × 900 PNG straight into Discord.
 
-![A fictional build failure update with several artwork and copy choices](docs/preview.gif)
+![Shipshot editor showing a build notification screenshot, three copy options and a live ASCII card preview](docs/studio.png)
 
-[View the editor](docs/studio.png) · [Full-size example](docs/shipshot.png) · [Privacy](SECURITY.md) · [Contributing](CONTRIBUTING.md)
+[Privacy](SECURITY.md) · [Contributing](CONTRIBUTING.md)
 
 ## Quick start
 
@@ -31,8 +31,6 @@ Open [localhost:4178](http://127.0.0.1:4178/). Without credentials Shipshot star
 2. Select **Card copy** and **Artwork** independently. For example, choose Claude for the drafts and OpenAI for illustrations.
 3. Click **Test connection** beside either key. A blank field checks the key already configured for that provider. Shipshot looks up model metadata without saving changes, sending screenshots, or generating content. OpenAI checks both configured models. A restricted key might lack model-read permission. A successful check does not guarantee billing or quota.
 4. Click **Apply settings**. Changes take effect immediately for this server. Applying settings does not make a paid request or verify the key. Other tabs should refresh their settings before generating.
-
-![Provider settings with empty key fields](docs/settings.png)
 
 | Provider | Drafts | Artwork |
 | --- | --- | --- |
