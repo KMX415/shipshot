@@ -77,6 +77,11 @@ for (const [copy, art] of [
         assert(!init.headers['x-api-key'])
         if (url.endsWith('/responses')) {
           assert.equal(body.store, false)
+          const [image, task] = body.input[0].content
+          assert.equal(image.type, 'input_image')
+          assert.equal(image.detail, 'high')
+          assert.match(task.text, /Transcribe/)
+          assert(!task.text.includes('"source":""'))
           assert.equal(body.text.format.strict, true)
           return Response.json({
             output: [

@@ -110,7 +110,10 @@ function providers(config, runCodex, request = fetch) {
     return response.json()
   }
   async function structured(provider, prompt, input, format, image) {
-    const text = JSON.stringify(input)
+    const text = image
+      ? 'Read the attached screenshot as the source. Transcribe its visible text into source, then write the three options from that transcript. ' +
+        JSON.stringify({ previousDrafts: input.previousDrafts })
+      : JSON.stringify(input)
     let output
     if (provider === 'claude') {
       const content = [{ type: 'text', text }]
@@ -129,7 +132,12 @@ function providers(config, runCodex, request = fetch) {
       output = result.content?.find((block) => block.type === 'text')?.text
     } else {
       const content = [{ type: 'input_text', text }]
-      if (image) content.push({ type: 'input_image', image_url: 'data:image/png;base64,' + image })
+      if (image)
+        content.unshift({
+          type: 'input_image',
+          detail: 'high',
+          image_url: 'data:image/png;base64,' + image,
+        })
       const result = await post('openai', 'responses', {
         model: config.textModel,
         store: false,
