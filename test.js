@@ -208,7 +208,25 @@ assert.equal(
     const original = await page.inputValue('#headline')
     await page.click('#provider')
     await page.selectOption('#copyProvider', 'claude')
-    await page.fill('#claudeKey', 'sk-ant-ui-dummy')
+    for (const id of ['#openaiKey', '#claudeKey']) {
+      const input = page.locator(id)
+      await input.focus()
+      assert.equal(await input.getAttribute('type'), 'text')
+      assert.equal(await input.getAttribute('autocomplete'), 'off')
+      await page.keyboard.insertText('dummy-key')
+      assert.equal(
+        await input.evaluate((el) =>
+          getComputedStyle(el).getPropertyValue('-webkit-text-security'),
+        ),
+        'disc',
+      )
+      assert.equal(
+        await input.evaluate((el) => el.dispatchEvent(new Event('copy', { cancelable: true }))),
+        false,
+      )
+      await input.fill('')
+    }
+    await page.keyboard.insertText('sk-ant-ui-dummy')
     const checks = []
     await page.route('**/connection', (route) => {
       const request = route.request().postDataJSON()

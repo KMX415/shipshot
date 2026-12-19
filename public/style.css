@@ -633,6 +633,7 @@ dialog form {
   margin-top: 6px;
 }
 .keyEntry input {
+  -webkit-text-security: disc;
   flex: 1;
   min-width: 0;
   margin: 0;

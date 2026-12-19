@@ -437,6 +437,12 @@ $('artProvider').onchange = $('remember').onchange = describe
 for (const name of keyNames) {
   const input = $(name + 'Key'),
     button = removeButton(name)
+  // Keep native password masking wherever CSS masking isn't available.
+  if (getComputedStyle(input).getPropertyValue('-webkit-text-security') !== 'disc') {
+    input.type = 'password'
+  }
+  for (const event of ['copy', 'cut', 'dragstart'])
+    input.addEventListener(event, (e) => e.preventDefault())
   input.oninput = () => {
     clearTest(name)
     if (!input.value.trim()) return
