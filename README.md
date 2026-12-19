@@ -10,22 +10,59 @@ Paste a sprint update, pick one of three headlines and summaries, and edit it be
 
 ## Quick start
 
-From the project folder, choose one way to start the local app. Neither requires editing a configuration file.
+Shipshot runs on your computer and opens in your browser. The ZIP contains the source code. There’s no standalone installer yet.
 
-**Docker Compose 2.24 or newer** is the simplest API-only install.
+### Install with your coding agent
+
+Paste this prompt into an agent that can run commands on your computer. For a manual install, skip to [Download Shipshot](#1-download-shipshot).
+
+```text
+Install and launch Shipshot locally from https://github.com/KMX415/shipshot.
+
+1. Reuse an existing Shipshot checkout or extracted ZIP if available. Otherwise clone the repo into a new folder. Preserve local changes and existing settings. If access fails, tell me how to sign in to GitHub or provide the ZIP. Never ask me to paste a token into chat.
+2. Read the README and check which prerequisites are available. Prefer Docker Compose 2.24+ if Docker is running. If I want the signed-in Codex CLI, use Node.js 22.14+ instead. If neither option is available, ask before installing system software.
+3. From the folder containing compose.yaml and package.json, run either docker compose up --build -d or npm ci --omit=dev followed by npm start in a background terminal. Keep the app on localhost. If port 4178 is busy, check whether Shipshot is already running or use a free port via PORT. Don't stop unrelated services.
+4. Verify the editor loads in a browser. Open it for me and report the local URL, install folder, and exact stop and restart commands. Leave it running.
+5. I'll enter my own keys in Settings. Don't read or print credentials, change provider settings, or generate paid content.
+```
+
+### 1. Download Shipshot
+
+**[Download the ZIP](https://github.com/KMX415/shipshot/archive/refs/heads/main.zip)** or choose **Code → Download ZIP** on GitHub. Extract the ZIP, then open the folder containing `compose.yaml` and `package.json` (usually `shipshot-main`). Open a terminal in that folder. On Windows, right-click an empty area in the folder and choose **Open in Terminal**.
+
+If you already use Git, you can skip the ZIP and run these commands instead.
+
+```sh
+git clone https://github.com/KMX415/shipshot.git
+cd shipshot
+```
+
+### 2. Start the app
+
+Choose **one** of the following options. Both let you enter API keys in Settings.
+
+**Docker · recommended for OpenAI and Claude API keys**
+
+Install and start [Docker Desktop](https://docs.docker.com/get-started/get-docker/) or use an existing Docker installation with Compose 2.24 or newer. Run this command in the Shipshot folder.
 
 ```sh
 docker compose up --build
 ```
 
-**Node.js 22.14 or newer** supports API keys and the signed-in Codex CLI.
+**Node.js · choose this for Codex or to run without Docker**
+
+Install [Node.js](https://nodejs.org/en/download) 22.14 or newer with npm. Run these commands in the Shipshot folder.
 
 ```sh
 npm ci --omit=dev
 npm start
 ```
 
-Open [localhost:4178](http://127.0.0.1:4178/). Without credentials Shipshot starts in preview mode. Try editing the fictional build notification card, switching rendering modes and exporting a PNG for free.
+### 3. Open Shipshot
+
+Leave the terminal running and open **[Shipshot in your browser](http://127.0.0.1:4178/)**. Try the sample card for free or open **Settings** to connect a provider. No configuration file is required.
+
+Press **Ctrl+C** in the terminal to stop the app. Next time, open a terminal in the same folder and run `docker compose up` or `npm start`, depending on the option you chose.
 
 ## Connect a provider
 
